@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blob's Adventure: Evolution</title>
+    <title>Blob's Adventure: Hardcore Evolution</title>
     <style>
         body {
             margin: 0;
@@ -69,7 +69,7 @@
             x: 100, 
             y: 100, 
             radius: 15, 
-            baseSpeed: 4, 
+            baseSpeed: 4.2, 
             color: '#4CAF50',
             trail: []
         };
@@ -97,81 +97,85 @@
             player.y = 80;
             player.radius = 15;
             player.trail = [];
+            
+            // FIX: Clear all pressed keys so inputs don't stick after an alert popup
+            keys = {};
 
             if (lvl === 1) {
-                // Level 1: Gentle introduction, switch & door puzzle
+                // Level 1 (Harder): Faster tracking enemy and tighter corridor
                 smallBlobs = [
                     { x: 250, y: 150, radius: 8 }, { x: 400, y: 100, radius: 8 },
                     { x: 600, y: 200, radius: 10 }, { x: 200, y: 450, radius: 9 },
                     { x: 500, y: 400, radius: 8 }, { x: 650, y: 500, radius: 10 }
                 ];
                 enemies = [
-                    { x: 450, y: 250, radius: 12, speed: 1.5, vx: 1.5, vy: 0, rangeX: 200 }
+                    { x: 450, y: 250, radius: 13, speed: 2.2, vx: 2.2, vy: 1.2, rangeX: 220, rangeY: 150 }
                 ];
                 walls = [
-                    { x: 350, y: 0, width: 20, height: 350 }
+                    { x: 350, y: 0, width: 20, height: 380 }
                 ];
                 switchObj = { x: 720, y: 100, radius: 12, pressed: false, color: '#FF9800' };
                 door = { x: 750, y: 450, width: 30, height: 120, open: false, color: '#f44336' };
                 goal = { x: 770, y: 510, radius: 15, color: '#00BCD4' };
             } 
             else if (lvl === 2) {
-                // Level 2: More enemies, tighter maze walls
+                // Level 2 (Harder): Multiple bouncing guards, labyrinth walls, tight switch placement
                 smallBlobs = [
                     { x: 150, y: 300, radius: 8 }, { x: 300, y: 100, radius: 9 },
                     { x: 500, y: 150, radius: 8 }, { x: 700, y: 200, radius: 10 },
                     { x: 400, y: 500, radius: 10 }, { x: 600, y: 450, radius: 8 }
                 ];
                 enemies = [
-                    { x: 300, y: 300, radius: 14, speed: 2, vx: 0, vy: 2, rangeY: 180 },
-                    { x: 600, y: 300, radius: 12, speed: 2.2, vx: -2, vy: 0, rangeX: 150 }
+                    { x: 300, y: 300, radius: 15, speed: 2.8, vx: 0, vy: 2.8, rangeY: 220 },
+                    { x: 600, y: 300, radius: 13, speed: 3.0, vx: -3.0, vy: 0, rangeX: 180 },
+                    { x: 450, y: 100, radius: 12, speed: 2.5, vx: 2.5, vy: 2.5, rangeX: 100, rangeY: 100 }
                 ];
                 walls = [
-                    { x: 250, y: 150, width: 20, height: 300 },
-                    { x: 550, y: 150, width: 20, height: 300 }
+                    { x: 220, y: 120, width: 20, height: 360 },
+                    { x: 550, y: 120, width: 20, height: 360 },
+                    { x: 350, y: 250, width: 120, height: 20 }
                 ];
                 switchObj = { x: 400, y: 50, radius: 12, pressed: false, color: '#FF9800' };
                 door = { x: 750, y: 0, width: 30, height: 220, open: false, color: '#f44336' };
                 goal = { x: 770, y: 110, radius: 15, color: '#00BCD4' };
             }
             else if (lvl === 3) {
-                // Level 3: Final Challenge - fast roaming hunters & multi-stage layout
+                // Level 3 (Boss Level / Extremely Difficult): Fast patrol hunters, strict maze, small windows
                 smallBlobs = [
                     { x: 200, y: 100, radius: 9 }, { x: 400, y: 200, radius: 10 },
                     { x: 600, y: 100, radius: 9 }, { x: 200, y: 500, radius: 10 },
                     { x: 500, y: 500, radius: 10 }
                 ];
                 enemies = [
-                    { x: 300, y: 200, radius: 16, speed: 2.5, vx: 2, vy: 1, rangeX: 180 },
-                    { x: 600, y: 400, radius: 15, speed: 2.8, vx: -1.5, vy: -2, rangeY: 150 },
-                    { x: 450, y: 150, radius: 13, speed: 2.2, vx: 2, vy: 0, rangeX: 120 }
+                    { x: 300, y: 200, radius: 16, speed: 3.2, vx: 3, vy: 2, rangeX: 200, rangeY: 120 },
+                    { x: 600, y: 400, radius: 16, speed: 3.5, vx: -2.5, vy: -3, rangeX: 150, rangeY: 150 },
+                    { x: 450, y: 150, radius: 14, speed: 3.0, vx: 3, vy: -2, rangeX: 140, rangeY: 100 },
+                    { x: 150, y: 450, radius: 13, speed: 2.8, vx: 0, vy: -3.5, rangeY: 100 }
                 ];
                 walls = [
-                    { x: 200, y: 200, width: 400, height: 20 },
-                    { x: 380, y: 350, width: 40, height: 200 }
+                    { x: 180, y: 180, width: 440, height: 22 },
+                    { x: 370, y: 340, width: 40, height: 220 },
+                    { x: 180, y: 340, width: 100, height: 22 }
                 ];
-                switchObj = { x: 720, y: 520, radius: 12, pressed: false, color: '#FF9800' };
-                door = { x: 50, y: 450, width: 100, height: 25, open: false, color: '#f44336' };
-                goal = { x: 100, y: 520, radius: 15, color: '#00BCD4' };
+                switchObj = { x: 720, y: 530, radius: 12, pressed: false, color: '#FF9800' };
+                door = { x: 40, y: 430, width: 100, height: 25, open: false, color: '#f44336' };
+                goal = { x: 90, y: 520, radius: 15, color: '#00BCD4' };
             }
         }
 
         function triggerSplash() {
             if (player.radius > 25) {
-                // Sacrifice mass
                 let droppedBlobsCount = Math.floor((player.radius - 15) / 3);
                 player.radius = Math.max(15, player.radius - 12);
                 sizeVal.innerText = player.radius;
 
-                // Destroy enemies within radius & spawn dropped mass fragments around player
                 for (let i = enemies.length - 1; i >= 0; i--) {
                     let dist = Math.hypot(player.x - enemies[i].x, player.y - enemies[i].y);
-                    if (dist < 130) {
-                        enemies.splice(i, 1); // Kill enemy!
+                    if (dist < 140) {
+                        enemies.splice(i, 1); 
                     }
                 }
 
-                // Scatter collectible blobs back out from the splash shockwave
                 for (let i = 0; i < droppedBlobsCount; i++) {
                     let angle = Math.random() * Math.PI * 2;
                     let dist = 40 + Math.random() * 60;
@@ -185,7 +189,6 @@
         }
 
         function update() {
-            // Dynamic speed scaling (bigger blob is slightly heavier/slower)
             let currentSpeed = Math.max(2, player.baseSpeed - (player.radius - 15) * 0.05);
 
             let dx = 0, dy = 0;
@@ -194,15 +197,12 @@
             if (keys['ArrowLeft'] || keys['a']) dx -= currentSpeed;
             if (keys['ArrowRight'] || keys['d']) dx += currentSpeed;
 
-            // Move X with wall collisions
             player.x += dx;
             if (checkWallCollision()) player.x -= dx;
 
-            // Move Y with wall collisions
             player.y += dy;
             if (checkWallCollision()) player.y -= dy;
 
-            // Door obstacle collision
             if (door && !door.open) {
                 if (player.x + player.radius > door.x && player.x - player.radius < door.x + door.width &&
                     player.y + player.radius > door.y && player.y - player.radius < door.y + door.height) {
@@ -211,7 +211,6 @@
                 }
             }
 
-            // Track movement for gooey trail effect
             if (dx !== 0 || dy !== 0) {
                 player.trail.push({ x: player.x, y: player.y, radius: player.radius });
                 if (player.trail.length > 8) player.trail.shift();
@@ -219,7 +218,6 @@
                 player.trail.shift();
             }
 
-            // Switch interaction
             if (switchObj && !switchObj.pressed) {
                 let dist = Math.hypot(player.x - switchObj.x, player.y - switchObj.y);
                 if (dist < player.radius + switchObj.radius) {
@@ -229,7 +227,6 @@
                 }
             }
 
-            // Collect small blobs
             for (let i = smallBlobs.length - 1; i >= 0; i--) {
                 let b = smallBlobs[i];
                 let dist = Math.hypot(player.x - b.x, player.y - b.y);
@@ -240,7 +237,6 @@
                 }
             }
 
-            // Move enemies
             for (let e of enemies) {
                 if (e.vx) {
                     e.x += e.vx;
@@ -251,24 +247,20 @@
                     if (Math.abs(e.y - (e.originY || (e.originY = e.y))) > (e.rangeY || 100)) e.vy *= -1;
                 }
 
-                // Enemy collision with player
                 let distToPlayer = Math.hypot(player.x - e.x, player.y - e.y);
                 if (distToPlayer < player.radius + e.radius) {
                     if (player.radius > e.radius + 4) {
-                        // Player absorbs the enemy!
                         player.radius += 3;
                         sizeVal.innerText = player.radius;
                         enemies.splice(enemies.indexOf(e), 1);
                     } else {
-                        // Player is too small and gets hurt / reset
-                        alert('Your blob was absorbed by a larger enemy! Try again.');
+                        alert('Caught by an enemy! Level restarted.');
                         loadLevel(currentLevel);
                         return;
                     }
                 }
             }
 
-            // Ability status text update
             if (player.radius > 25) {
                 abilityStatus.innerText = "READY! Press SPACE to Splash";
                 abilityStatus.style.color = '#4CAF50';
@@ -277,15 +269,14 @@
                 abilityStatus.style.color = '#FF5722';
             }
 
-            // Goal check
             if (goal && door.open) {
                 let distToGoal = Math.hypot(player.x - goal.x, player.y - goal.y);
                 if (distToGoal < player.radius + goal.radius) {
                     if (currentLevel < 3) {
-                        alert(`Level ${currentLevel} Complete! Moving to Level ${currentLevel + 1}`);
+                        alert(`Level ${currentLevel} Cleared! Advancing to Level ${currentLevel + 1}`);
                         loadLevel(currentLevel + 1);
                     } else {
-                        alert('CONGRATULATIONS! You completed all levels and mastered the blob!');
+                        alert('VICTORY! You beat all hardcore levels and mastered the blob!');
                         loadLevel(1);
                     }
                 }
@@ -309,7 +300,6 @@
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Draw grid lines for background texture
             ctx.strokeStyle = '#22222b';
             ctx.lineWidth = 1;
             for (let x = 0; x < canvas.width; x += 40) {
@@ -319,7 +309,6 @@
                 ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
             }
 
-            // Draw walls with metallic texture style
             ctx.fillStyle = '#3a3a48';
             ctx.strokeStyle = '#555566';
             ctx.lineWidth = 2;
@@ -328,13 +317,11 @@
                 ctx.strokeRect(w.x, w.y, w.width, w.height);
             }
 
-            // Draw Door
             if (door && !door.open) {
                 ctx.fillStyle = door.color;
                 ctx.fillRect(door.x, door.y, door.width, door.height);
             }
 
-            // Draw Switch
             if (switchObj) {
                 ctx.fillStyle = switchObj.color;
                 ctx.beginPath();
@@ -345,7 +332,6 @@
                 ctx.stroke();
             }
 
-            // Draw Goal portal
             if (goal) {
                 ctx.fillStyle = goal.color;
                 ctx.beginPath();
@@ -353,7 +339,6 @@
                 ctx.fill();
             }
 
-            // Draw small collectible blobs
             for (let b of smallBlobs) {
                 ctx.fillStyle = '#81C784';
                 ctx.beginPath();
@@ -361,20 +346,17 @@
                 ctx.fill();
             }
 
-            // Draw enemy blobs (red spiky-ish or glowing red hunters)
             for (let e of enemies) {
                 ctx.fillStyle = '#E91E63';
                 ctx.beginPath();
                 ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
                 ctx.fill();
-                // Inner core for texture
                 ctx.fillStyle = '#FF8A80';
                 ctx.beginPath();
                 ctx.arc(e.x, e.y, e.radius * 0.4, 0, Math.PI * 2);
                 ctx.fill();
             }
 
-            // Draw player gooey trail
             for (let i = 0; i < player.trail.length; i++) {
                 let t = player.trail[i];
                 ctx.fillStyle = `rgba(76, 175, 80, ${i * 0.08})`;
@@ -383,13 +365,11 @@
                 ctx.fill();
             }
 
-            // Draw player blob with shiny highlight texture
             ctx.fillStyle = player.color;
             ctx.beginPath();
             ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
             ctx.fill();
 
-            // Blob face/highlight reflection
             ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
             ctx.beginPath();
             ctx.arc(player.x - player.radius * 0.3, player.y - player.radius * 0.3, player.radius * 0.3, 0, Math.PI * 2);
@@ -402,7 +382,6 @@
             requestAnimationFrame(loop);
         }
 
-        // Initialize first level
         loadLevel(1);
         loop();
     </script>
