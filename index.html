@@ -491,7 +491,7 @@
       <div class="hud-group">
         <div class="stat-pill">
           <span>LEVEL</span>
-          <span class="mono lvl-val" id="hudLevel">1 / 5</span>
+          <span class="mono lvl-val" id="hudLevel">1 / 10</span>
         </div>
         <div class="stat-pill" id="sizePill">
           <span>SIZE</span>
@@ -548,8 +548,8 @@
 
       <!-- Victory Overlay -->
       <div class="overlay hidden" id="victoryOverlay">
-        <h1>All 5 Chambers Conquered!</h1>
-        <p id="victorySummary">You mastered every puzzle and survived the Gauntlet Core!</p>
+        <h1>All 10 Chambers Conquered!</h1>
+        <p id="victorySummary">You mastered all 10 puzzle chambers and survived the Omega Core!</p>
         <button class="btn btn-large" id="btnPlayAgain">Play Again from Level 1</button>
       </div>
     </div>
@@ -613,256 +613,21 @@
           <h1 style="font-size:2rem;">PAUSED</h1>
           <p style="font-size:0.95rem;">Press <b>P</b> or click Resume to continue.</p>
           <button class="btn btn-large" id="btnTResume">Resume</button>
-        </div>
-
-        <!-- Tetris Game Over Overlay -->
-        <div class="overlay hidden" id="tGameOverOverlay">
-          <h1 style="font-size:2rem; background: linear-gradient(90deg, #f87171, #ef4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">GAME OVER</h1>
-          <p id="tFinalStats" style="font-size:1rem;">Final Score: 0</p>
-          <button class="btn btn-large" id="btnTPlayAgain">Play Again</button>
-        </div>
-      </div>
-
-      <!-- Right Column: Next Piece & Controls -->
-      <div class="tetris-side">
-        <div class="tetris-card">
-          <div class="tetris-card-title">NEXT PIECE</div>
-          <canvas id="tetrisNextCanvas" class="mini-canvas" width="100" height="80"></canvas>
-        </div>
-
-        <div class="tetris-card">
-          <div class="tetris-card-title">CONTROLS</div>
-          <div class="tetris-controls-list">
-            <div><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> Move</div>
-            <div><kbd>↑</kbd> / <kbd>W</kbd> / <kbd>X</kbd> Rotate</div>
-            <div><kbd>↓</kbd> / <kbd>S</kbd> Soft Drop</div>
-            <div><kbd>SPACE</kbd> Hard Drop</div>
-            <div><kbd>C</kbd> / <kbd>SHIFT</kbd> Hold</div>
-            <div><kbd>P</kbd> Pause Game</div>
-          </div>
-        </div>
-
-        <button class="btn btn-secondary" id="btnTPause" style="width:100%;">Pause (P)</button>
-        <button class="btn" id="btnTRestart" style="width:100%;">New Game</button>
-      </div>
-    </div>
-
-    <!-- Mobile Touch Controls for Tetris -->
-    <div class="tetris-touch-bar">
-      <button class="t-touch-btn" id="tTouchLeft">◀</button>
-      <button class="t-touch-btn" id="tTouchRotate">↻ Rotate</button>
-      <button class="t-touch-btn" id="tTouchRight">▶</button>
-      <button class="t-touch-btn" id="tTouchDown">▼ Soft</button>
-      <button class="t-touch-btn" id="tTouchDrop">⤓ Drop</button>
-      <button class="t-touch-btn" id="tTouchHold">⇄ Hold</button>
-    </div>
-  </div>
-
-  <script>
-    /**
-     * BLOB'S ADVENTURE: EVOLUTION
-     * Logical Coordinate Space: 960 x 600
-     * Features:
-     * - Unabsorbable enemies that shrink the player on contact; Size <= 0 triggers death.
-     * - Spinning Gold Coins & Growth Orbs with strict wall-overlap prevention.
-     * - 5 Distinct Puzzle Levels: Weight Plates, Narrow Squeeze Tunnels, Color Switches,
-     *   Pushable Crates, Coin Gates, and Multi-stage Gauntlet.
-     */
-
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-
-    // Logical resolution for consistent physics across all screen sizes
-    const WORLD_W = 960;
-    const WORLD_H = 600;
-
-    function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    // --- Web Audio API Synthesizer (No external files needed) ---
-    let audioCtx = null;
-    let isMuted = false;
-
-    function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-    }
-
-    function playSound(type) {
-      if (isMuted) return;
-      try {
-        initAudio();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        const now = audioCtx.currentTime;
-
-        if (type === 'orb') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(420, now);
-          osc.frequency.exponentialRampToValueAtTime(760, now + 0.12);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-          osc.start(now);
-          osc.stop(now + 0.14);
-        } else if (type === 'coin') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(880, now);
-          osc.frequency.setValueAtTime(1320, now + 0.06);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          osc.start(now);
-          osc.stop(now + 0.22);
-        } else if (type === 'hurt') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.exponentialRampToValueAtTime(65, now + 0.28);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-          osc.start(now);
-          osc.stop(now + 0.3);
-        } else if (type === 'switch') {
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(330, now);
-          osc.frequency.setValueAtTime(495, now + 0.07);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          osc.start(now);
-          osc.stop(now + 0.16);
-        } else if (type === 'win') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.setValueAtTime(659.25, now + 0.1);
-          osc.frequency.setValueAtTime(783.99, now + 0.2);
-          osc.frequency.setValueAtTime(1046.5, now + 0.3);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-          osc.start(now);
-          osc.stop(now + 0.5);
-        }
-      } catch (e) {
-        // Ignore audio errors if blocked
-      }
-    }
-
-    // --- Input State ---
-    let activeTab = 'BLOB'; // 'BLOB' or 'TETRIS'
-    let blobWasPlayingBeforeSwitch = false;
-    let tetrisWasPlayingBeforeSwitch = false;
-
-    const keys = {};
-    window.addEventListener('keydown', (e) => {
-      if (activeTab === 'BLOB') {
-        keys[e.code] = true;
-        keys[e.key] = true;
-        if (e.code === 'KeyR') {
-          restartCurrentLevel();
-        }
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-          e.preventDefault();
-        }
-      } else if (activeTab === 'TETRIS') {
-        handleTetrisKeyDown(e);
-      }
-    });
-    window.addEventListener('keyup', (e) => {
-      keys[e.code] = false;
-      keys[e.key] = false;
-    });
-
-    // Touch D-Pad wiring
-    document.querySelectorAll('.dpad-btn').forEach((btn) => {
-      const k = btn.dataset.key;
-      btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[k] = true; });
-      btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[k] = false; });
-      btn.addEventListener('mousedown', () => { keys[k] = true; });
-      btn.addEventListener('mouseup', () => { keys[k] = false; });
-      btn.addEventListener('mouseleave', () => { keys[k] = false; });
-    });
-
-    // --- Geometry & Collision Helpers ---
-    function circleRectOverlap(cx, cy, cr, rx, ry, rw, rh) {
-      const closestX = Math.max(rx, Math.min(cx, rx + rw));
-      const closestY = Math.max(ry, Math.min(cy, ry + rh));
-      const dx = cx - closestX;
-      const dy = cy - closestY;
-      return (dx * dx + dy * dy) < (cr * cr);
-    }
-
-    function resolveCircleRect(entity, rx, ry, rw, rh) {
-      const closestX = Math.max(rx, Math.min(entity.x, rx + rw));
-      const closestY = Math.max(ry, Math.min(entity.y, ry + rh));
-      let dx = entity.x - closestX;
-      let dy = entity.y - closestY;
-      const distSq = dx * dx + dy * dy;
-
-      if (distSq < entity.radius * entity.radius) {
-        const dist = Math.sqrt(distSq);
-        if (dist === 0) {
-          // Center is inside rectangle; push out along shortest axis
-          const leftPen = Math.abs(entity.x - rx);
-          const rightPen = Math.abs((rx + rw) - entity.x);
-          const topPen = Math.abs(entity.y - ry);
-          const botPen = Math.abs((ry + rh) - entity.y);
-          const minPen = Math.min(leftPen, rightPen, topPen, botPen);
-          if (minPen === leftPen) entity.x = rx - entity.radius;
-          else if (minPen === rightPen) entity.x = rx + rw + entity.radius;
-          else if (minPen === topPen) entity.y = ry - entity.radius;
-          else entity.y = ry + rh + entity.radius;
-        } else {
-          const overlap = entity.radius - dist;
-          entity.x += (dx / dist) * overlap;
-          entity.y += (dy / dist) * overlap;
-        }
-        return true;
-      }
-      return false;
-    }
-
-    // --- Particle System ---
-    let particles = [];
-    function spawnParticles(x, y, color, count = 12, speed = 130) {
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
-        const spd = speed * (0.4 + Math.random() * 0.8);
-        particles.push({
-          x,
-          y,
-          vx: Math.cos(angle) * spd,
-          vy: Math.sin(angle) * spd,
-          life: 0.45 + Math.random() * 0.25,
-          maxLife: 0.7,
-          size: 3 + Math.random() * 4,
-          color
-        });
-      }
-    }
-
-    // --- Level Definitions (5 Rich Puzzle-Action Levels) ---
+    // --- Level Definitions (10 Rich Puzzle-Action Levels) ---
     // Note: Outer border walls (thickness 24) are automatically added to every level.
+    // Every gate seals a corridor completely and latches PERMANENTLY OPEN once solved!
     const LEVELS = [
-      // LEVEL 1: Weight Plate & Patrolling Spike Enemy
+      // LEVEL 1: Weight Plate Basics (Permanent Latch)
       {
-        name: "1. Weight Plate Basics",
-        hint: "Level 1: Absorb green orbs to grow to Size 30+, then stand on the Purple Weight Plate to unlock the exit!",
+        name: "1. Heavy Weight Latch",
+        hint: "Level 1: Absorb green orbs to grow to Size 30+, then step on the Purple Weight Plate to latch the corridor gate permanently open!",
         start: { x: 100, y: 300, size: 18 },
         exit: { x: 870, y: 300, r: 28 },
         walls: [
-          // Divider wall with central gate
+          // Full vertical barrier sealed by exitGate
           { x: 640, y: 24, w: 28, h: 216 },
           { x: 640, y: 360, w: 28, h: 216 },
-          // Alcove walls
+          // Alcove dividers
           { x: 240, y: 24, w: 24, h: 170 },
           { x: 240, y: 406, w: 24, h: 170 }
         ],
@@ -870,7 +635,6 @@
           { id: 'exitGate', x: 640, y: 240, w: 28, h: 120, color: '#a78bfa', open: false }
         ],
         plates: [
-          // Requires player size >= 30 to hold open
           { x: 480, y: 300, r: 34, minSize: 30, targetGate: 'exitGate', color: '#a78bfa', label: 'SIZE 30+' }
         ],
         switches: [],
@@ -899,16 +663,17 @@
       // LEVEL 2: Squeeze & Grow (Size Management Puzzle)
       {
         name: "2. Squeeze & Grow",
-        hint: "Level 2: Squeeze through the narrow top tunnel (requires Size <= 18) to hit the Cyan Switch, then grow big for the Weight Plate!",
+        hint: "Level 2: Stay small (Size <= 18) to slip through the top squeeze gap and hit the Cyan Switch, unlocking the Orb Vault!",
         start: { x: 90, y: 490, size: 16 },
         exit: { x: 875, y: 490, r: 28 },
         walls: [
-          // Horizontal middle barrier
-          { x: 24, y: 270, w: 540, h: 28 },
-          // Narrow squeeze tunnel on top-left (gap height = 42px -> max radius 20)
+          // Horizontal divider separating top and bottom halves (sealed by orbVault gate on right)
+          { x: 24, y: 270, w: 512, h: 28 },
+          { x: 564, y: 270, w: 116, h: 28 },
+          // Narrow squeeze tunnel on top-left (42px gap)
           { x: 240, y: 24, w: 28, h: 110 },
           { x: 240, y: 178, w: 28, h: 92 },
-          // Right chamber wall
+          // Right chamber wall sealed by finalDoor
           { x: 680, y: 24, w: 28, h: 370 },
           { x: 680, y: 510, w: 28, h: 66 }
         ],
@@ -924,12 +689,9 @@
         ],
         crates: [],
         orbs: [
-          // Orbs inside the unlocked top-right vault
-          { x: 605, y: 85, value: 5 },
-          { x: 605, y: 155, value: 5 },
-          { x: 605, y: 225, value: 5 },
-          { x: 605, y: 295, value: 5 },
-          // One orb in bottom hall
+          { x: 615, y: 85, value: 5 },
+          { x: 615, y: 155, value: 5 },
+          { x: 615, y: 225, value: 5 },
           { x: 320, y: 490, value: 4 }
         ],
         coins: [
@@ -946,19 +708,16 @@
         ]
       },
 
-      // LEVEL 3: Dual Color-Coded Switches & Laser Patrols
+      // LEVEL 3: Twin Switch Vault
       {
         name: "3. Twin Switch Vault",
-        hint: "Level 3: Activate both the Blue Switch and Pink Switch to drop the double barrier! Watch out for crisscrossing spikes.",
+        hint: "Level 3: Activate both the Blue Switch and Pink Switch to unlock the double-sealed exit corridor!",
         start: { x: 95, y: 300, size: 20 },
         exit: { x: 880, y: 300, r: 28 },
         walls: [
-          // Top and bottom wing dividers
           { x: 280, y: 24, w: 26, h: 170 },
           { x: 280, y: 406, w: 26, h: 170 },
-          // Central island block
           { x: 430, y: 225, w: 120, h: 150 },
-          // Double gate wall on right
           { x: 710, y: 24, w: 28, h: 210 },
           { x: 710, y: 366, w: 28, h: 210 }
         ],
@@ -997,23 +756,19 @@
       // LEVEL 4: Push-Blocks & Coin Vault
       {
         name: "4. Push-Blocks & Coin Gate",
-        hint: "Level 4: Push the heavy orange Crate onto the Weight Plate to hold the door open, and collect at least 5 Coins for the Coin Gate!",
+        hint: "Level 4: Shove the orange Crate onto the Crate Pad to open the lower floor, then collect 5 Coins to unlock the Coin Gate!",
         start: { x: 95, y: 140, size: 22 },
         exit: { x: 875, y: 470, r: 28 },
         walls: [
-          // Horizontal wall separating top puzzle from bottom coin vault
           { x: 24, y: 310, w: 620, h: 28 },
-          // Right exit chamber wall
           { x: 750, y: 24, w: 28, h: 380 },
           { x: 750, y: 515, w: 28, h: 61 }
         ],
         gates: [
           { id: 'crateDoor', x: 644, y: 310, w: 106, h: 28, color: '#fb923c', open: false },
-          // Coin Gate requires 5 coins to unlock
           { id: 'coinDoor', x: 750, y: 404, w: 28, h: 111, color: '#fbbf24', open: false, reqCoins: 5 }
         ],
         plates: [
-          // Can be held down by a Push-Crate!
           { x: 520, y: 165, r: 32, minSize: 20, targetGate: 'crateDoor', color: '#fb923c', label: 'CRATE PAD' }
         ],
         switches: [],
@@ -1041,21 +796,17 @@
         ]
       },
 
-      // LEVEL 5: The Gauntlet Core (Multi-Stage Finale)
+      // LEVEL 5: The Gauntlet Core
       {
         name: "5. The Gauntlet Core",
-        hint: "Level 5: Hit the Cyan Switch, push the Crate onto the Pad, collect 6 Coins, and grow to Size 30+ for the final Exit!",
+        hint: "Level 5: Hit the Cyan Switch, push the Crate onto the Pad, and collect 6 Coins to open the twin Core Gates!",
         start: { x: 85, y: 300, size: 18 },
         exit: { x: 885, y: 300, r: 28 },
         walls: [
-          // Top-left switch alcove
           { x: 220, y: 24, w: 26, h: 160 },
-          // Bottom-left crate alcove
           { x: 220, y: 416, w: 26, h: 160 },
-          // Mid barrier
           { x: 470, y: 24, w: 26, h: 210 },
           { x: 470, y: 366, w: 26, h: 210 },
-          // Final core wall
           { x: 760, y: 24, w: 28, h: 210 },
           { x: 760, y: 366, w: 28, h: 210 }
         ],
@@ -1093,6 +844,255 @@
           { x: 300, y: 220, vx: 0, vy: 185, r: 17, damage: 10 },
           { x: 400, y: 380, vx: 0, vy: -185, r: 17, damage: 10 },
           { x: 635, y: 210, vx: 165, vy: 0, r: 17, damage: 10 }
+        ]
+      },
+
+      // LEVEL 6: Four-Quadrant Vault
+      {
+        name: "6. Four-Quadrant Vault",
+        hint: "Level 6: Unlock each quadrant in sequence—Switch -> Coin Gate (4 Coins) -> Heavy Weight Plate (Size 32+)!",
+        start: { x: 120, y: 140, size: 18 },
+        exit: { x: 850, y: 140, r: 28 },
+        walls: [
+          // Cross walls dividing arena into 4 quadrants
+          { x: 466, y: 24, w: 28, h: 190 },
+          { x: 466, y: 386, w: 28, h: 190 },
+          { x: 24, y: 286, w: 180, h: 28 },
+          { x: 320, y: 286, w: 320, h: 28 },
+          { x: 760, y: 286, w: 176, h: 28 },
+          // Center pillar
+          { x: 466, y: 260, w: 28, h: 80 }
+        ],
+        gates: [
+          // Q1 (top-left) -> Q3 (bottom-left)
+          { id: 'q1Gate', x: 204, y: 286, w: 116, h: 28, color: '#38bdf8', open: false },
+          // Q3 (bottom-left) -> Q4 (bottom-right)
+          { id: 'q3Gate', x: 466, y: 340, w: 28, h: 46, color: '#fbbf24', open: false, reqCoins: 4 },
+          // Q4 (bottom-right) -> Q2 (top-right exit)
+          { id: 'q4Gate', x: 640, y: 286, w: 120, h: 28, color: '#a78bfa', open: false }
+        ],
+        plates: [
+          { x: 830, y: 460, r: 34, minSize: 32, targetGate: 'q4Gate', color: '#a78bfa', label: 'SIZE 32+' }
+        ],
+        switches: [
+          { x: 380, y: 90, r: 20, targetGate: 'q1Gate', color: '#38bdf8', activated: false }
+        ],
+        crates: [],
+        orbs: [
+          { x: 90, y: 220, value: 4 },
+          { x: 100, y: 490, value: 5 },
+          { x: 380, y: 490, value: 5 },
+          { x: 600, y: 490, value: 5 }
+        ],
+        coins: [
+          { x: 240, y: 90 },
+          { x: 380, y: 210 },
+          { x: 100, y: 380 },
+          { x: 250, y: 490 },
+          { x: 560, y: 380 },
+          { x: 720, y: 380 }
+        ],
+        enemies: [
+          { x: 260, y: 160, vx: 0, vy: 150, r: 17, damage: 10 },
+          { x: 250, y: 390, vx: 165, vy: 0, r: 17, damage: 10 },
+          { x: 680, y: 450, vx: 0, vy: -165, r: 17, damage: 10 }
+        ]
+      },
+
+      // LEVEL 7: Twin Crate Locks
+      {
+        name: "7. Twin Crate Locks",
+        hint: "Level 7: Push BOTH orange Crates onto the two Crate Pads to unlock the double-sealed exit vault!",
+        start: { x: 95, y: 300, size: 22 },
+        exit: { x: 880, y: 300, r: 28 },
+        walls: [
+          { x: 320, y: 180, w: 28, h: 240 },
+          { x: 730, y: 24, w: 28, h: 210 },
+          { x: 730, y: 366, w: 28, h: 210 }
+        ],
+        gates: [
+          { id: 'topCrateGate', x: 730, y: 234, w: 14, h: 132, color: '#fb923c', open: false },
+          { id: 'botCrateGate', x: 744, y: 234, w: 14, h: 132, color: '#f472b6', open: false }
+        ],
+        plates: [
+          { x: 610, y: 110, r: 32, minSize: 20, targetGate: 'topCrateGate', color: '#fb923c', label: 'PAD 1' },
+          { x: 610, y: 490, r: 32, minSize: 20, targetGate: 'botCrateGate', color: '#f472b6', label: 'PAD 2' }
+        ],
+        switches: [],
+        crates: [
+          { x: 210, y: 95, size: 42, color: '#fb923c' },
+          { x: 210, y: 460, size: 42, color: '#f472b6' }
+        ],
+        orbs: [
+          { x: 100, y: 100, value: 4 },
+          { x: 100, y: 500, value: 4 },
+          { x: 460, y: 300, value: 5 }
+        ],
+        coins: [
+          { x: 440, y: 90 },
+          { x: 440, y: 510 },
+          { x: 540, y: 220 },
+          { x: 540, y: 380 },
+          { x: 830, y: 150 },
+          { x: 830, y: 450 }
+        ],
+        enemies: [
+          { x: 440, y: 190, vx: 185, vy: 0, r: 17, damage: 10 },
+          { x: 440, y: 410, vx: -185, vy: 0, r: 17, damage: 10 },
+          { x: 660, y: 300, vx: 0, vy: 175, r: 17, damage: 10 }
+        ]
+      },
+
+      // LEVEL 8: The Slim-Fit Labyrinth
+      {
+        name: "8. The Slim-Fit Labyrinth",
+        hint: "Level 8: Careful! Grow too early and you won't fit through the narrow 42px maze corridors. Hit both switches first!",
+        start: { x: 85, y: 85, size: 15 },
+        exit: { x: 880, y: 510, r: 28 },
+        walls: [
+          // Narrow corridor maze (42px gaps require size <= 19)
+          { x: 200, y: 24, w: 26, h: 110 },
+          { x: 200, y: 178, w: 26, h: 250 },
+          { x: 24, y: 402, w: 176, h: 26 },
+          // Second vertical labyrinth wall
+          { x: 440, y: 160, w: 26, h: 260 },
+          { x: 440, y: 464, w: 26, h: 112 },
+          { x: 226, y: 160, w: 214, h: 26 },
+          // Right exit chamber
+          { x: 720, y: 24, w: 28, h: 400 },
+          { x: 720, y: 540, w: 28, h: 36 }
+        ],
+        gates: [
+          { id: 'mazeGateA', x: 720, y: 424, w: 14, h: 116, color: '#38bdf8', open: false },
+          { id: 'mazeGateB', x: 734, y: 424, w: 14, h: 116, color: '#34d399', open: false }
+        ],
+        plates: [],
+        switches: [
+          { x: 100, y: 505, r: 19, targetGate: 'mazeGateA', color: '#38bdf8', activated: false },
+          { x: 580, y: 90, r: 19, targetGate: 'mazeGateB', color: '#34d399', activated: false }
+        ],
+        crates: [],
+        orbs: [
+          // Orbs placed safely in wide open pockets
+          { x: 330, y: 90, value: 3 },
+          { x: 580, y: 300, value: 4 },
+          { x: 580, y: 490, value: 4 }
+        ],
+        coins: [
+          { x: 100, y: 280 },
+          { x: 320, y: 290 },
+          { x: 320, y: 505 },
+          { x: 580, y: 190 },
+          { x: 830, y: 150 },
+          { x: 830, y: 320 }
+        ],
+        enemies: [
+          { x: 320, y: 390, vx: 155, vy: 0, r: 15, damage: 10 },
+          { x: 580, y: 390, vx: 0, vy: 175, r: 17, damage: 10 }
+        ]
+      },
+
+      // LEVEL 9: Treasury Fortress
+      {
+        name: "9. Treasury Fortress",
+        hint: "Level 9: Collect all 8 Gold Coins across the guarded vaults to unlock the 8-Coin Fortress Door!",
+        start: { x: 480, y: 300, size: 20 },
+        exit: { x: 480, y: 75, r: 26 },
+        walls: [
+          // Top Exit Sanctum
+          { x: 360, y: 24, w: 26, h: 120 },
+          { x: 574, y: 24, w: 26, h: 120 },
+          { x: 360, y: 118, w: 65, h: 26 },
+          { x: 535, y: 118, w: 65, h: 26 },
+          // Left & Right Vault Pillars
+          { x: 220, y: 190, w: 28, h: 220 },
+          { x: 712, y: 190, w: 28, h: 220 },
+          // Bottom Shield Wall
+          { x: 330, y: 440, w: 300, h: 26 }
+        ],
+        gates: [
+          { id: 'fortressDoor', x: 425, y: 118, w: 110, h: 26, color: '#fbbf24', open: false, reqCoins: 8 }
+        ],
+        plates: [],
+        switches: [],
+        crates: [],
+        orbs: [
+          { x: 110, y: 300, value: 4 },
+          { x: 850, y: 300, value: 4 },
+          { x: 480, y: 520, value: 4 }
+        ],
+        coins: [
+          { x: 100, y: 90 },
+          { x: 100, y: 510 },
+          { x: 310, y: 230 },
+          { x: 310, y: 370 },
+          { x: 650, y: 230 },
+          { x: 650, y: 370 },
+          { x: 860, y: 90 },
+          { x: 860, y: 510 }
+        ],
+        enemies: [
+          { x: 165, y: 150, vx: 0, vy: 195, r: 17, damage: 10 },
+          { x: 795, y: 450, vx: 0, vy: -195, r: 17, damage: 10 },
+          { x: 360, y: 200, vx: 185, vy: 0, r: 16, damage: 10 },
+          { x: 600, y: 395, vx: -185, vy: 0, r: 16, damage: 10 }
+        ]
+      },
+
+      // LEVEL 10: The Omega Core (Grand Finale)
+      {
+        name: "10. The Omega Core",
+        hint: "Level 10 Finale: Flip the Pink Switch, shove the Crate onto the Pad, gather 7 Coins, and grow to Size 34+ for the Omega Plate!",
+        start: { x: 80, y: 300, size: 18 },
+        exit: { x: 890, y: 300, r: 28 },
+        walls: [
+          // Stage 1 Divider
+          { x: 240, y: 24, w: 26, h: 210 },
+          { x: 240, y: 366, w: 26, h: 210 },
+          // Stage 2 Divider
+          { x: 520, y: 24, w: 26, h: 210 },
+          { x: 520, y: 366, w: 26, h: 210 },
+          // Stage 3 Triple-Sealed Omega Wall
+          { x: 790, y: 24, w: 28, h: 195 },
+          { x: 790, y: 381, w: 28, h: 195 }
+        ],
+        gates: [
+          { id: 'omegaStage1', x: 240, y: 234, w: 26, h: 132, color: '#f472b6', open: false },
+          { id: 'omegaStage2', x: 520, y: 234, w: 26, h: 132, color: '#fb923c', open: false },
+          { id: 'omegaCoinLock', x: 790, y: 219, w: 14, h: 162, color: '#fbbf24', open: false, reqCoins: 7 },
+          { id: 'omegaWeightLock', x: 804, y: 219, w: 14, h: 162, color: '#a78bfa', open: false }
+        ],
+        plates: [
+          { x: 385, y: 485, r: 32, minSize: 20, targetGate: 'omegaStage2', color: '#fb923c', label: 'CRATE' },
+          { x: 675, y: 300, r: 35, minSize: 34, targetGate: 'omegaWeightLock', color: '#a78bfa', label: 'SIZE 34+' }
+        ],
+        switches: [
+          { x: 120, y: 90, r: 20, targetGate: 'omegaStage1', color: '#f472b6', activated: false }
+        ],
+        crates: [
+          { x: 365, y: 280, size: 42, color: '#fb923c' }
+        ],
+        orbs: [
+          { x: 120, y: 500, value: 5 },
+          { x: 385, y: 100, value: 5 },
+          { x: 660, y: 100, value: 5 },
+          { x: 660, y: 500, value: 5 }
+        ],
+        coins: [
+          { x: 120, y: 185 },
+          { x: 120, y: 415 },
+          { x: 310, y: 100 },
+          { x: 460, y: 100 },
+          { x: 590, y: 180 },
+          { x: 590, y: 420 },
+          { x: 735, y: 120 },
+          { x: 735, y: 480 }
+        ],
+        enemies: [
+          { x: 175, y: 300, vx: 0, vy: 185, r: 16, damage: 10 },
+          { x: 455, y: 300, vx: 0, vy: -195, r: 17, damage: 10 },
+          { x: 675, y: 190, vx: 185, vy: 0, r: 17, damage: 10 },
+          { x: 675, y: 410, vx: -185, vy: 0, r: 17, damage: 10 }
         ]
       }
     ];
@@ -1315,6 +1315,13 @@
       });
 
       activePlates.forEach(plate => {
+        // Once a weight plate unlocks its gate, the gate latches PERMANENTLY OPEN
+        const target = activeGates.find(g => g.id === plate.targetGate);
+        if (target && target.open) {
+          plate.pressed = true;
+          return;
+        }
+
         let isHeld = false;
         // Check player weight
         const distPlayer = Math.hypot(playerEntity.x - plate.x, playerEntity.y - plate.y);
@@ -1330,13 +1337,12 @@
           }
         });
 
-        if (isHeld && !plate.pressed) {
+        if (isHeld) {
+          plate.pressed = true;
           playSound('switch');
-          spawnParticles(plate.x, plate.y, plate.color, 10, 100);
+          spawnParticles(plate.x, plate.y, plate.color, 16, 140);
+          if (target) target.open = true;
         }
-        plate.pressed = isHeld;
-        const target = activeGates.find(g => g.id === plate.targetGate);
-        if (target) target.open = isHeld;
       });
 
       // Check Coin Gates
